@@ -1,13 +1,49 @@
 # Changelog
 
-## Unreleased — article language in the Pull API (2026-11-09)
+## 1.1.1 (2026-12-04)
+
+Bug fix release. No API change.
+
+### Fixed: "Test connection" no longer fetches article `None`
+
+In 1.1.0 every signed delivery was treated as an article. `webhook.test`
+carries no `article_id`, so the Blueprint answered `202 accepted` and a
+background thread requested `GET /api/v1/articles/None`; with
+`background=False` it answered `502`. A correctly configured connector looked
+broken.
+
+- `webhook.test` is answered with `200 {"status": "ok"}` without calling the
+  Pull API.
+- `article.failed`, unknown events and deliveries without `article_id` are
+  logged and answered with `200 {"status": "ignored"}`, not fetched.
+- The signature is still checked first: a wrong signature stays `401`.
+
+### Fixed: the default handler checks the slug before using it as a file name
+
+`default_flask_blog_handler` put the article's `slug` into the file path
+unchecked, so a slug such as `../x` wrote outside `content_output/`. A slug
+now has to match `^[a-z0-9][a-z0-9-]*$`, the rule of the anyCMS contract;
+anything else (including upper case) falls back to `article-<id>`. The JSON
+file stores the slug it was saved under. Custom handlers are not affected.
+
+### Documentation
+
+- README: `webhook.test` in the event list, `200 ok` and `200 ignored` in the
+  response code tables, link to the anyCMS agent runbook.
+- The comment on `ARTICLE_EVENTS` links to the contract in anyCMS; this
+  repository has no `docs/CONTRACT.md`.
+
+The two documentation entries below were unreleased until now and ship with
+1.1.1.
+
+### Article language in the Pull API (2026-11-09)
 
 - `content_language` and `target_country` now come from the article first and
   fall back to its cluster. Articles without a cluster (for example drafts handed
   over via MCP) no longer arrive with `null` when they carry a language.
   Consumers should still handle `null`.
 
-## Unreleased — repository naming and documentation (2026-09-27)
+### Repository naming and documentation (2026-09-27)
 
 - Rename the GitHub project from `ai-content-autopilot` to
   `visibly-ai-cms-connector`, displayed as **Visibly AI CMS Connector**.

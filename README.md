@@ -102,6 +102,8 @@ Everything else happens on one page: **Content Tools > Content Autopilot**
 
 Full protocol: [anyCMS CONTRACT.md](https://github.com/AntonioBlago/anycms/blob/main/docs/CONTRACT.md)
 
+Step by step setup for you or your agent, with checks: [anyCMS AGENT_CONNECTOR_SETUP.md](https://github.com/AntonioBlago/anycms/blob/main/docs/AGENT_CONNECTOR_SETUP.md)
+
 ### 2. Choose your integration style
 
 #### Option A: Full Flask Blueprint (recommended)
@@ -212,7 +214,7 @@ can find the existing post by URL and skip a state you already have.
 | `client.list_articles(status, project_id, limit, offset)` | Returns list of article dicts |
 | `client.confirm_published(article_id, published_url)` | Confirms publication. Returns `True`/`False` |
 | `contentpilot_webhook_bp` | Flask Blueprint. Register with `app.register_blueprint()`. Endpoint: `POST /webhooks/visibly` |
-| `default_flask_blog_handler(article)` | Default handler: saves article as JSON to `./content_output/` |
+| `default_flask_blog_handler(article)` | Default handler: saves article as JSON to `./content_output/<slug>_visibly.json`; a slug outside `[a-z0-9][a-z0-9-]*` becomes `article-<id>` |
 
 ## Webhook Payload
 
@@ -233,7 +235,7 @@ When a webhook fires, the `POST /webhooks/visibly` endpoint receives a JSON body
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `event` | string | `article.approved`, `article.updated`, `article.published`, or `article.failed` |
+| `event` | string | `article.approved`, `article.updated`, `article.published`, `article.failed`, or `webhook.test` ("Test connection" in Visibly, no article behind it) |
 | `article_id` | int | Database ID of the article |
 | `title` | string | Article title |
 | `slug` | string | URL-safe slug |
@@ -417,11 +419,16 @@ When using the Blueprint with `background=True` (the default), HTTP responses ar
 
 | Code | Meaning |
 |------|---------|
+| 200 `ok` | `webhook.test` ("Test connection"): signature valid, no Pull API call |
+| 200 `ignored` | `article.failed`, an unknown event or no `article_id`: logged, not fetched |
 | 202 | Accepted — fetching and processing in the background |
 | 202 `already_processing` | This article is already being processed, duplicate skipped |
 | 400 | Invalid JSON in webhook payload |
 | 401 | HMAC signature verification failed |
 | 500 | Webhook secret or API key not configured |
+
+`200 ok` and `200 ignored` are the same with `background=False`. The signature
+is checked before any of them, so a wrong secret always gives `401`.
 
 A failure inside your handler does **not** become a 5xx: the delivery
 succeeded, the work did not. A 5xx would invite a retry that reproduces the

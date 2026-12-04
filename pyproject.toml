@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 # Public repository: Visibly AI CMS Connector. Keep the installed package identity.
 name = "ai-content-autopilot"
-version = "1.1.0"
+version = "1.1.1"
 description = "Visibly AI CMS Connector: Python SDK with Pull API client, HMAC webhook verification and Flask Blueprint."
 readme = "README.md"
 license = {text = "MIT"}

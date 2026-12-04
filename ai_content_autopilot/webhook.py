@@ -23,6 +23,7 @@ need the old, synchronous behaviour (tests, or a handler you know is fast).
 import json
 import logging
 import os
+import re
 import threading
 from datetime import datetime
 from typing import Any, Callable, Dict, Optional
@@ -142,7 +143,8 @@ def _process_in_background(app, event: str, article_id: Any, payload: Dict[str, 
 # =====================================================================
 
 #: Events that carry an article worth pulling. Everything else is either a
-#: connection test or a notification - see docs/CONTRACT.md.
+#: connection test or a notification, see
+#: https://github.com/AntonioBlago/anycms/blob/main/docs/CONTRACT.md
 ARTICLE_EVENTS = ('article.approved', 'article.updated', 'article.published')
 
 contentpilot_webhook_bp = Blueprint('contentpilot_webhook', __name__)
@@ -231,6 +233,11 @@ def receive_visibly_webhook():
 # Default Handler
 # =====================================================================
 
+#: Slugs the default handler accepts as a file name (same rule as the anyCMS
+#: connectors). Checked with ``fullmatch``, so a trailing newline fails too.
+SAFE_SLUG = re.compile(r'[a-z0-9][a-z0-9-]*')
+
+
 def default_flask_blog_handler(article: Dict[str, Any]) -> bool:
     """
     Default handler: save article as JSON to ./content_output/.
@@ -248,7 +255,11 @@ def default_flask_blog_handler(article: Dict[str, Any]) -> bool:
         output_dir = os.path.join(os.getcwd(), 'content_output')
         os.makedirs(output_dir, exist_ok=True)
 
-        slug = article.get('slug') or f"article-{article.get('id', 'unknown')}"
+        # The slug becomes part of a file path, so only the contract's
+        # character set gets through; anything else (``../x``) falls back.
+        slug = article.get('slug')
+        if not isinstance(slug, str) or not SAFE_SLUG.fullmatch(slug):
+            slug = f"article-{article.get('id', 'unknown')}"
         filename = f"{slug}_visibly.json"
         filepath = os.path.join(output_dir, filename)
 

@@ -252,6 +252,25 @@ class TestNonArticleEvents:
         assert r.get_json()['status'] == 'ok'
         mock_cls.assert_not_called()
 
+    @pytest.mark.parametrize('background', [False, True])
+    @patch('ai_content_autopilot.webhook.VisiblyClient')
+    def test_connection_test_with_wrong_signature_is_401(
+        self, mock_cls, flask_client, background
+    ):
+        """The shortcut for ``webhook.test`` must not skip the signature check."""
+        _config['webhook_secret'] = 'secret'
+        _config['api_key'] = 'key'
+        _config['background'] = background
+
+        payload = json.dumps({'event': 'webhook.test'}).encode()
+        r = flask_client.post(
+            '/webhooks/visibly',
+            data=payload,
+            headers={'X-Webhook-Signature': _make_signature(payload, 'wrong')},
+        )
+        assert r.status_code == 401
+        mock_cls.assert_not_called()
+
     @pytest.mark.parametrize('event', ['article.failed', 'something.unknown'])
     @patch('ai_content_autopilot.webhook.VisiblyClient')
     def test_other_events_are_acknowledged_not_fetched(
@@ -440,3 +459,18 @@ class TestDefaultHandler:
         assert result is True
         output_file = tmp_path / 'content_output' / 'article-99_visibly.json'
         assert output_file.exists()
+
+    @pytest.mark.parametrize('slug', [
+        '../x', '../../x', '/etc/x', 'a/b', 'a\\b', '..', '-x', 'Upper-Case', 'x\n',
+    ])
+    def test_unsafe_slug_falls_back_to_article_id(self, tmp_path, slug):
+        """A slug outside ``[a-z0-9][a-z0-9-]*`` never becomes part of the path."""
+        output_dir = tmp_path / 'content_output'
+        with patch('ai_content_autopilot.webhook.os.getcwd', return_value=str(tmp_path)):
+            result = default_flask_blog_handler({'id': 7, 'slug': slug})
+
+        assert result is True
+        written = sorted(p for p in tmp_path.rglob('*') if p.is_file())
+        assert written == [output_dir / 'article-7_visibly.json']
+        data = json.loads(written[0].read_text(encoding='utf-8'))
+        assert data['slug'] == 'article-7'
