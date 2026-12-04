@@ -114,5 +114,6 @@ erneut belegen, solange bestehende Installationslinks darauf angewiesen sind.
 
 Für diesen Dokumentations-/Metadatenstand lokal geprüft: **51 SDK-Tests bestanden**,
 Flake8-Prüfung auf Syntaxfehler/undefinierte Namen ohne Befund, Source-Distribution
-und Wheel erfolgreich gebaut. Paketname und Version im Build bleiben
+und Wheel erfolgreich gebaut. Paketname und Version im Build blieben damals
 `ai-content-autopilot` / `1.1.0`. Es wurde kein Paket auf PyPI hochgeladen.
+Die aktuelle Version steht in `pyproject.toml` und im [CHANGELOG](../CHANGELOG.md).
