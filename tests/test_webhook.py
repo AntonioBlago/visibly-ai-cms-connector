@@ -292,6 +292,55 @@ class TestNonArticleEvents:
         mock_cls.assert_not_called()
 
 
+class TestPublishedEvent:
+    """article.published only confirms our own confirm_published() call."""
+
+    @pytest.mark.parametrize('background', [False, True])
+    @patch('ai_content_autopilot.webhook.VisiblyClient')
+    def test_k1_published_is_acknowledged_without_fetch(
+        self, mock_cls, flask_client, background
+    ):
+        _config['webhook_secret'] = 'secret'
+        _config['api_key'] = 'key'
+        _config['background'] = background
+        handler = MagicMock()
+        _config['on_article_received'] = handler
+
+        payload = json.dumps({'event': 'article.published', 'article_id': 7}).encode()
+        r = flask_client.post(
+            '/webhooks/visibly',
+            data=payload,
+            headers={'X-Webhook-Signature': _make_signature(payload, 'secret')},
+        )
+        assert r.status_code == 200
+        assert r.get_json() == {'status': 'ignored', 'event': 'article.published'}
+        mock_cls.assert_not_called()
+        mock_cls.return_value.fetch_article.assert_not_called()
+        mock_cls.return_value.confirm_published.assert_not_called()
+        handler.assert_not_called()
+
+    @pytest.mark.parametrize('event', ['article.approved', 'article.updated'])
+    @patch('ai_content_autopilot.webhook.VisiblyClient')
+    def test_k2_approved_and_updated_still_fetch(self, mock_cls, flask_client, event):
+        _config['webhook_secret'] = 'secret'
+        _config['api_key'] = 'key'
+        _config['background'] = False
+        mock_cls.return_value.fetch_article.return_value = {'id': 7}
+        handler = MagicMock(return_value=True)
+        _config['on_article_received'] = handler
+
+        payload = json.dumps({'event': event, 'article_id': 7}).encode()
+        r = flask_client.post(
+            '/webhooks/visibly',
+            data=payload,
+            headers={'X-Webhook-Signature': _make_signature(payload, 'secret')},
+        )
+        assert r.status_code == 200
+        assert r.get_json()['success'] is True
+        mock_cls.return_value.fetch_article.assert_called_once_with(7, include_markdown=True)
+        handler.assert_called_once()
+
+
 class TestBackgroundProcessing:
     """The default path since v1.1.0: acknowledge first, work afterwards.
 

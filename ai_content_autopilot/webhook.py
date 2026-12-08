@@ -145,7 +145,10 @@ def _process_in_background(app, event: str, article_id: Any, payload: Dict[str, 
 #: Events that carry an article worth pulling. Everything else is either a
 #: connection test or a notification, see
 #: https://github.com/AntonioBlago/anycms/blob/main/docs/CONTRACT.md
-ARTICLE_EVENTS = ('article.approved', 'article.updated', 'article.published')
+#: ``article.published`` is deliberately absent: Visibly sends it as the
+#: follow-up to the receiver's own confirmation, so pulling again would write
+#: the same article twice and confirm twice.
+ARTICLE_EVENTS = ('article.approved', 'article.updated')
 
 contentpilot_webhook_bp = Blueprint('contentpilot_webhook', __name__)
 
@@ -191,7 +194,7 @@ def receive_visibly_webhook():
     if event == 'webhook.test':
         return jsonify({'status': 'ok', 'event': event}), 200
 
-    # article.failed and anything unknown: acknowledge, do not fetch. The
+    # article.published and article.failed and anything unknown: acknowledge, do not fetch. The
     # contract asks for a log line, and an error would only invite retries
     # that change nothing.
     if not article_id or event not in ARTICLE_EVENTS:

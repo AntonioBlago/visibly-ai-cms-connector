@@ -195,7 +195,7 @@ if not verify_webhook_signature(payload_bytes, 'your-secret', signature):
 | `generating` | AI is writing the article | - |
 | `draft` | Draft ready for review | - |
 | `approved` | Ready for publishing | `article.approved` |
-| `published` | Confirmed published via API | `article.published` |
+| `published` | Confirmed published via API | `article.published` (acknowledged only, not fetched again) |
 | `rejected` | Rejected by user | - |
 | `failed` | Generation failed | `article.failed` |
 
@@ -420,7 +420,7 @@ When using the Blueprint with `background=True` (the default), HTTP responses ar
 | Code | Meaning |
 |------|---------|
 | 200 `ok` | `webhook.test` ("Test connection"): signature valid, no Pull API call |
-| 200 `ignored` | `article.failed`, an unknown event or no `article_id`: logged, not fetched |
+| 200 `ignored` | `article.published` (follows your own confirmation), `article.failed`, an unknown event or no `article_id`: logged, not fetched |
 | 202 | Accepted — fetching and processing in the background |
 | 202 `already_processing` | This article is already being processed, duplicate skipped |
 | 400 | Invalid JSON in webhook payload |

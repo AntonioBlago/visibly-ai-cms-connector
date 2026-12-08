@@ -18,6 +18,14 @@ broken.
   logged and answered with `200 {"status": "ignored"}`, not fetched.
 - The signature is still checked first: a wrong signature stays `401`.
 
+### Fixed: `article.published` is acknowledged, not fetched again
+
+`article.published` follows your own `confirm_published()` call. The Blueprint
+used to pull the article again, write it a second time and confirm a second
+time. It now answers `200 {"status": "ignored", "event": "article.published"}`
+without a Pull API call, like the Node connector and the WordPress plugin.
+`article.approved` and `article.updated` behave as before.
+
 ### Fixed: the default handler checks the slug before using it as a file name
 
 `default_flask_blog_handler` put the article's `slug` into the file path
